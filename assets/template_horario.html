@@ -44,6 +44,84 @@
             width: calc((100% - 100px) / 7);
             background-color: white;
         }
+        .carrusel-slot {
+            padding: 5px 4px;
+            text-align: center;
+        }
+        .carrusel-slot + .carrusel-slot {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 2px dashed #334155;
+        }
+        .slot-time {
+            display: inline-block;
+            margin-bottom: 3px;
+            padding: 1px 6px;
+            background-color: #1e293b;
+            color: #ffffff;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        .carrusel-section {
+            margin: 12px 0 16px 0;
+        }
+        .carrusel-title {
+            font-size: 13px;
+            font-weight: bold;
+            margin: 0 0 6px 0;
+            color: #1e3a8a;
+        }
+        .carrusel-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: auto;
+            font-size: 11px;
+            background-color: #ffffff;
+        }
+        .carrusel-table th {
+            background-color: #e2e8f0;
+            color: #0f172a;
+            font-size: 10px;
+            padding: 5px 6px;
+            border: 1px solid #475569;
+        }
+        .carrusel-table td {
+            padding: 5px 6px;
+            vertical-align: middle;
+            border: 1px solid #475569;
+        }
+        .carrusel-table .col-detalle {
+            text-align: left;
+            min-width: 180px;
+        }
+        .carrusel-table .cell-pres {
+            background-color: #bbf7d0;
+            color: #14532d;
+            border: 1.5px solid #16a34a;
+            font-weight: bold;
+            font-size: 10px;
+            white-space: nowrap;
+        }
+        .carrusel-table .cell-virt {
+            background-color: #bfdbfe;
+            color: #1e3a8a;
+            border: 1.5px solid #2563eb;
+            font-weight: bold;
+            font-size: 10px;
+            white-space: nowrap;
+        }
+        .carrusel-table .cell-na {
+            background-color: #f3f4f6;
+            color: #9ca3af;
+        }
+        .carrusel-sab {
+            display: block;
+            font-weight: bold;
+            font-size: 10px;
+            color: #1e3a8a;
+            margin-top: 1px;
+        }
     </style>
 </head>
 <body>
@@ -58,6 +136,40 @@
             <td colspan="7" class="header">GRUPO: {{ grupo }}</td>
         </tr>
     </table>
+    {% if carrusel_info %}
+    <div class="carrusel-section">
+        <div class="carrusel-title">Carrusel — Plantel CUA (Inicio: {{ carrusel_info.fecha_inicio_txt }})</div>
+        <table class="carrusel-table">
+            <tr>
+                <th>Horario</th>
+                <th class="col-detalle">{{ carrusel_info.col_detalle }}</th>
+                <th>Salón</th>
+                {% for sem in carrusel_info.semanas %}
+                <th>
+                    {{ sem.label }}
+                    <span class="carrusel-sab">{{ sem.sabado }}</span>
+                </th>
+                {% endfor %}
+            </tr>
+            {% for row in carrusel_info.filas %}
+            <tr>
+                <td style="white-space:nowrap;"><b>{{ row.horario }}</b></td>
+                <td class="col-detalle">{{ row.detalle|safe }}</td>
+                <td style="white-space:nowrap;">{{ row.sala }}</td>
+                {% for estado in row.estados %}
+                    {% if estado == "P" %}
+                        <td class="cell-pres">Presencial</td>
+                    {% elif estado == "V" %}
+                        <td class="cell-virt">En línea</td>
+                    {% else %}
+                        <td class="cell-na">—</td>
+                    {% endif %}
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+    {% endif %}
     <br>
     <table>
         <tr>

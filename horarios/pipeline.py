@@ -22,6 +22,7 @@ import base64
 import logging
 import os
 import pathlib
+import re
 import shutil
 import zipfile
 from typing import Callable, Iterable
@@ -30,7 +31,9 @@ import jinja2
 import pandas as pd
 
 from horarios.carga import load_data_unificado, load_salones_por_liga_dia
+from horarios.carrusel import cargar_carrusel_cua
 from horarios.config import (
+    CARRUSEL_PLANTEL,
     LOGO_FILE,
     PERIODOS_GRUPO,
     PERIODOS_PROFESOR,
@@ -57,6 +60,16 @@ def carpeta_sede(workdir, sede: str) -> pathlib.Path:
     return pathlib.Path(workdir) / f"Horarios_{slugify(sede)}"
 
 
+def _norm_semana(val: str) -> str:
+    """Normaliza etiquetas de semana: `(1-16)`, `1 – 16` -> `(1 - 16)`."""
+    s = re.sub(r"\s*[-–—]\s*", " - ", str(val).strip())
+    if not s or s.lower() in ("nan", "none", "<na>"):
+        return ""
+    if not (s.startswith("(") and s.endswith(")")) and re.fullmatch(r"\d+\s*-\s*\d+", s):
+        s = f"({s})"
+    return s
+
+
 def filtrar_semanas(
     df: pd.DataFrame,
     semanas: set[str] | Iterable[str],
@@ -65,11 +78,11 @@ def filtrar_semanas(
     """Filtra el DataFrame dejando filas en `semanas` y opcionalmente vacías/NaN."""
     if "SEMANAS" not in df.columns:
         return df
-    semanas_norm = {str(s).strip() for s in semanas}
-    val_norm = df["SEMANAS"].astype(str).str.strip()
+    semanas_norm = {_norm_semana(s) for s in semanas}
+    val_norm = df["SEMANAS"].astype(str).map(_norm_semana)
     mask = val_norm.isin(semanas_norm)
     if incluir_vacias:
-        mask = mask | df["SEMANAS"].isna() | val_norm.isin(["", "nan", "None", "<NA>"])
+        mask = mask | df["SEMANAS"].isna() | (val_norm == "")
     return df[mask].copy()
 
 
@@ -107,15 +120,14 @@ def generar_por_grupos_semanas(
     # 2. Determinar periodos activos según selección
     active_ids = {g["id"] for g in grupos} if grupos else {"1_16", "1_8", "9_16"}
 
-    # Grupo maneja 1_16, 1_8 y 9_16
+    # Grupo y Profesor manejan 1_16, 1_8 y 9_16
     periodos_grupo = [p for p in PERIODOS_GRUPO if p["id"] in active_ids]
+    periodos_profesor = [p for p in PERIODOS_PROFESOR if p["id"] in active_ids]
 
-    # Profesor y Sala manejan 1_8 y 9_16 (ambos incluyen semanas 1–16)
+    # Sala maneja 1_8 y 9_16 (ambos incluyen ocupaciones de semanas 1–16)
     if {"1_8", "9_16"} & active_ids:
-        periodos_profesor = [p for p in PERIODOS_PROFESOR if p["id"] in active_ids]
         periodos_sala = [p for p in PERIODOS_SALA if p["id"] in active_ids]
     else:
-        periodos_profesor = list(PERIODOS_PROFESOR)
         periodos_sala = list(PERIODOS_SALA)
 
     # Sedes a procesar
@@ -135,9 +147,17 @@ def generar_por_grupos_semanas(
     paso = 0
     zips = []
 
+    # Cargar rol de carrusel una sola vez si CUA está en las sedes a procesar
+    carrusel_cua = (
+        cargar_carrusel_cua()
+        if any(s.strip().upper() == CARRUSEL_PLANTEL for s in sedes_lista)
+        else None
+    )
+
     # 3. Generación por cada sede
     for sede in sedes_lista:
         df_sede = df_total[df_total["SEDE"].astype(str) == sede].copy()
+        carrusel_sede = carrusel_cua if sede.strip().upper() == CARRUSEL_PLANTEL else None
         parent = carpeta_sede(wd, sede)
 
         if parent.exists():
@@ -161,6 +181,8 @@ def generar_por_grupos_semanas(
                 salones_map=salones_map,
                 template=template,
                 logo_b64=logo_b64,
+                carrusel=carrusel_sede,
+                periodo_id=p["id"],
             )
             generar_vista_docentes(ctx_p, out_dir, modulo_nombre=p.get("subtitulo"))
 
@@ -177,6 +199,8 @@ def generar_por_grupos_semanas(
                 salones_map=salones_map,
                 template=template,
                 logo_b64=logo_b64,
+                carrusel=carrusel_sede,
+                periodo_id=p["id"],
             )
             generar_vista_salones(ctx_s, out_dir, subtitulo_turno=p.get("subtitulo"))
 
@@ -193,6 +217,8 @@ def generar_por_grupos_semanas(
                 salones_map=salones_map,
                 template=template,
                 logo_b64=logo_b64,
+                carrusel=carrusel_sede,
+                periodo_id=p["id"],
             )
             generar_vista_bloques(ctx_g, out_dir, subtitulo_turno=p.get("subtitulo"))
 

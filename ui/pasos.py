@@ -112,7 +112,7 @@ def step_3_weeks():
 
     st.caption(
         "ℹ️ **Estructura organizada de salida:**\n"
-        "- **profesor/**: `1_8` y `9_16` (materias modulares combinadas con semestrales 1–16)\n"
+        "- **profesor/**: `1_16` (escolarizado), `1_8` y `9_16` (materias modulares combinadas con semestrales 1–16)\n"
         "- **sala/**: `1_8` y `9_16` (ocupaciones modulares y ocupaciones semestrales 1–16)\n"
         "- **grupo/**: `1_16`, `1_8` y `9_16` (bloques UTC)"
     )

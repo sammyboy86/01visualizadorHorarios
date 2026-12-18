@@ -6,14 +6,21 @@ Todo lo que es "configurable" (patrones de archivo, sedes, grupos de semanas,
 turnos, rutas de recursos) vive aquí para no tener valores mágicos repartidos
 por el código.
 """
+import datetime as dt
 import os
 
 # ── Rutas de recursos (plantilla HTML y logo) ───────────────
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS_DIR = os.path.join(PROJECT_ROOT, "assets")
+DATA_DIR = os.path.join(PROJECT_ROOT, "data")
 
 TEMPLATE_FILE = os.path.join(ASSETS_DIR, "template_horario.html")
 LOGO_FILE = os.path.join(ASSETS_DIR, "logo_utc.png")
+
+# ── Rol de carrusel (solo plantel CUA) ──────────────────────
+CARRUSEL_PLANTEL = "CUA"
+CARRUSEL_SHEET = "Carrusel_Rol"
+CARRUSEL_FECHA_INICIO = dt.date(2027, 1, 18)
 
 # ── Archivos de entrada ─────────────────────────────────────
 # Excel consolidado de respaldo (solo si no hay reportes por sede).
@@ -27,7 +34,7 @@ PATRON_SECCIONES = "Resultados*Secciones*Proceso*.xlsx"
 # Palabras que descartan un .xlsx como candidato a "Excel consolidado".
 SKIP_XLSX_KEYWORDS = (
     "template", "logo", "mapeo", "reporte_packages", "reporte horarios y paquetes",
-    "resultados", "secciones",
+    "resultados", "secciones", "factibilidad", "carrusel",
 )
 
 # Nombres posibles de la columna de sede en los distintos formatos de entrada.
@@ -117,12 +124,19 @@ SEMANAS_SEMESTRALES = {"(1 - 15)", "(1 - 16)"}
 
 # ── Jerarquía de carpetas y periodos por tipo de horario ─────
 # Estructura de salida:
-#   profesor/ -> 1_8, 9_16  (1_8 y 9_16 incluyen materias de 1_16)
-#   sala/     -> 1_8, 9_16  (1_8 y 9_16 incluyen ocupaciones de 1_16)
+#   profesor/ -> 1_16, 1_8, 9_16  (1_8 y 9_16 incluyen materias de 1_16)
+#   sala/     -> 1_8, 9_16        (1_8 y 9_16 incluyen ocupaciones de 1_16)
 #   grupo/    -> 1_16, 1_8, 9_16
 
-# 1) PROFESOR: 1_8 y 9_16 (unen materias modulares con las semestrales)
+# 1) PROFESOR: 1_16 (escolarizado), 1_8 y 9_16 (unen materias modulares con semestrales)
 PERIODOS_PROFESOR = [
+    {
+        "id": "1_16",
+        "nombre": "Semanas 1 – 16",
+        "subtitulo": "Escolarizado (Semanas 1–16)",
+        "filtro": SEMANAS_SEMESTRALES,
+        "vacias": True,
+    },
     {
         "id": "1_8",
         "nombre": "Semanas 1 – 8",

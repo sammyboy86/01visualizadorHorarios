@@ -27,7 +27,9 @@ import jinja2
 import pandas as pd
 
 from horarios.carga import load_data, load_data_unificado, load_salones_por_liga_dia
+from horarios.carrusel import cargar_carrusel_cua
 from horarios.config import (
+    CARRUSEL_PLANTEL,
     CATEGORIAS_HORARIO,
     LOGO_FILE,
     PERIODOS_GRUPO,
@@ -100,12 +102,20 @@ def generar_reportes(
 
     from horarios.pipeline import filtrar_semanas
 
-    for sede in sorted(df["SEDE"].dropna().astype(str).unique()):
+    sedes_lista = sorted(df["SEDE"].dropna().astype(str).unique())
+    carrusel_cua = (
+        cargar_carrusel_cua()
+        if any(s.strip().upper() == CARRUSEL_PLANTEL for s in sedes_lista)
+        else None
+    )
+
+    for sede in sedes_lista:
         carpeta = carpeta_salida(wd, sede)
         shutil.rmtree(carpeta, ignore_errors=True)
         carpeta.mkdir(parents=True, exist_ok=True)
 
         df_sede = df[df["SEDE"].astype(str) == sede].copy()
+        carrusel_sede = carrusel_cua if sede.strip().upper() == CARRUSEL_PLANTEL else None
 
         # 1. PROFESOR
         if "profesor" in vistas_set:
@@ -121,6 +131,8 @@ def generar_reportes(
                     salones_map=salones_map,
                     template=template,
                     logo_b64=logo_b64,
+                    carrusel=carrusel_sede,
+                    periodo_id=p["id"],
                 )
                 generar_vista_docentes(ctx_p, out_p, modulo_nombre=p.get("subtitulo"))
 
@@ -138,6 +150,8 @@ def generar_reportes(
                     salones_map=salones_map,
                     template=template,
                     logo_b64=logo_b64,
+                    carrusel=carrusel_sede,
+                    periodo_id=p["id"],
                 )
                 generar_vista_salones(ctx_s, out_s, subtitulo_turno=p.get("subtitulo"))
 
@@ -155,6 +169,8 @@ def generar_reportes(
                     salones_map=salones_map,
                     template=template,
                     logo_b64=logo_b64,
+                    carrusel=carrusel_sede,
+                    periodo_id=p["id"],
                 )
                 generar_vista_bloques(ctx_g, out_g, subtitulo_turno=p.get("subtitulo"))
 

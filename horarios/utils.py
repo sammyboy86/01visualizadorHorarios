@@ -6,12 +6,12 @@ import re
 
 import pandas as pd
 
-_CARACTERES_INVALIDOS = re.compile(r'[\\/*?"<>| ]')
+_CARACTERES_INVALIDOS = re.compile(r'[\\/*?:"<>| ]')
 
 
 def slugify(texto: str) -> str:
     """Convierte un texto en un nombre de archivo/carpeta seguro."""
-    return _CARACTERES_INVALIDOS.sub("_", str(texto))
+    return _CARACTERES_INVALIDOS.sub("_", str(texto)).rstrip(". ")
 
 
 def limpiar_texto(val) -> str:
